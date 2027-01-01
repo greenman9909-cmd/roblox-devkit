@@ -1,0 +1,23 @@
+name: Luau tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Luau CLI
+        run: |
+          git clone --depth 1 --branch 0.665 https://github.com/luau-lang/luau.git /tmp/luau
+          cmake -S /tmp/luau -B /tmp/luau/build -DCMAKE_BUILD_TYPE=Release -DLUAU_BUILD_TESTS=OFF
+          cmake --build /tmp/luau/build --target Luau.Repl.CLI -j2
+      - name: Run tests
+        run: |
+          set -e
+          for test in tests/*.spec.luau; do
+            /tmp/luau/build/luau "$test"
+          done
